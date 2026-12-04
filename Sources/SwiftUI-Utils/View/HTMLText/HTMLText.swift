@@ -1,7 +1,7 @@
 import os
 import SwiftUI
 
-public struct HTMLFont: Equatable {
+public struct HTMLFont: Hashable {
     let name: String?
     let size: CGFloat
 
@@ -33,16 +33,17 @@ public struct HTMLText: View {
     public var body: some View {
         HTMLAttributedText(attributedString: transformer.html, availableWidth: width)
             .read(\.width, $width)
-            .onAppear {
-                transformer.cacheConfiguration = cacheConfiguration
-                transformer.style = HTMLStyleSheet(font: font, lineSpacing: lineSpacing, kerning: kerning, linkColor: UIColor(linkColor))
-                transformer.rawHTML = html
-            }
-            .onChange(of: cacheConfiguration) { transformer.cacheConfiguration = $0 }
-            .onChange(of: font) { transformer.style.font = $0 }
-            .onChange(of: lineSpacing) { transformer.style.lineSpacing = $0 }
-            .onChange(of: kerning) { transformer.style.kerning = $0 }
-            .onChange(of: linkColor) { transformer.style.linkColor = UIColor($0) }
+            .onAppear(perform: updateTransformer)
+            .onChange(of: renderRequest) { _ in updateTransformer() }
+            .onChange(of: cacheConfiguration) { _ in updateTransformer() }
+    }
+
+    private var renderRequest: HTMLRenderRequest {
+        HTMLRenderRequest(html: html, style: HTMLStyleSheet(font: font, lineSpacing: lineSpacing, kerning: kerning))
+    }
+
+    private func updateTransformer() {
+        transformer.update(renderRequest, cacheConfiguration: cacheConfiguration)
     }
 }
 
@@ -52,6 +53,7 @@ struct HTMLAttributedText: UIViewRepresentable {
     @Environment(\.htmlLineBreakMode) var lineBreakMode
     @Environment(\.htmlAccessibilityTraits) var accessibilityTraits
     @Environment(\.htmlTextAlignment) var textAlignment
+    @Environment(\.htmlLinkColor) var linkColor
     @Environment(\.htmlOpenURL) var htmlOpenURL
 
     let attributedString: NSAttributedString
@@ -75,12 +77,14 @@ struct HTMLAttributedText: UIViewRepresentable {
     }
 
     func updateUIView(_ textView: UITextView, context: Context) {
+        context.coordinator.parent = self
         if let width {
             textView.frame.size.width = width
         }
         textView.attributedText = attributedString
         textView.textContainer.maximumNumberOfLines = lineLimit ?? 0
         textView.textColor = UIColor(foregroundColor)
+        textView.linkTextAttributes = [.foregroundColor: UIColor(linkColor)]
         textView.textContainer.lineBreakMode = lineBreakMode
         textView.accessibilityTraits = accessibilityTraits
         textView.textAlignment = textAlignment
@@ -96,7 +100,7 @@ extension HTMLAttributedText {
     class Coordinator: NSObject, UITextViewDelegate {
         private let logger = Logger(subsystem: "HTMLText", category: "Coordinator")
 
-        let parent: HTMLAttributedText
+        var parent: HTMLAttributedText
 
         init(_ parent: HTMLAttributedText) {
             self.parent = parent
