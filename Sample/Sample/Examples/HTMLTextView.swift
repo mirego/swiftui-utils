@@ -77,6 +77,7 @@ struct HTMLTextView: View {
             .htmlKerning(0)
             .htmlLineSpacing(8)
             .htmlLineBreakMode(.byWordWrapping)
+            .htmlLinkColor(.red)
             .onHTMLOpenURL { url in
                 withAnimation(.snappy) {
                     urlToOpen = url

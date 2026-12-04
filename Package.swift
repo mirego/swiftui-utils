@@ -14,14 +14,15 @@ let package = Package(
             targets: ["SwiftUIUtils"]
         ),
     ],
-    dependencies: [
-        .package(url: "https://github.com/mirego/DTCoreText.git", exact: "1.6.29")
-    ],
     targets: [
         .target(
             name: "SwiftUIUtils",
-            dependencies: ["DTCoreText"],
             path: "Sources"
+        ),
+        .testTarget(
+            name: "SwiftUIUtilsTests",
+            dependencies: ["SwiftUIUtils"],
+            path: "Tests/SwiftUIUtilsTests"
         )
     ]
 )

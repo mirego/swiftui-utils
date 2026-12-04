@@ -10,9 +10,9 @@
 		6A2B15172D8B68C50084537A /* HTMLText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A2B15162D8B68C00084537A /* HTMLText.swift */; };
 		6A2B151B2D8C6B520084537A /* HTMLText+Environment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A2B151A2D8C6B4A0084537A /* HTMLText+Environment.swift */; };
 		6A2B151F2D8C70840084537A /* HTMLTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A2B151E2D8C70800084537A /* HTMLTextView.swift */; };
-		9755D1362F35527E002908AA /* DTCoreText in Frameworks */ = {isa = PBXBuildFile; productRef = 9755D1352F35527E002908AA /* DTCoreText */; };
 		9755D1382F3668C2002908AA /* MetalMania-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 9755D1372F3668C2002908AA /* MetalMania-Regular.ttf */; };
 		B59973262E9FE8B3008362FA /* HTMLTransformer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B59973252E9FE8AE008362FA /* HTMLTransformer.swift */; };
+		B5A1C0DE2F50000100000001 /* HTMLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B5A1C0DE2F50000100000002 /* HTMLParser.swift */; };
 		E1316F472AFE839000232575 /* SampleApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1316F462AFE839000232575 /* SampleApp.swift */; };
 		E1316F492AFE839000232575 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1316F482AFE839000232575 /* RootView.swift */; };
 		E1316F4B2AFE839100232575 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E1316F4A2AFE839100232575 /* Assets.xcassets */; };
@@ -51,6 +51,7 @@
 		6A2B151E2D8C70800084537A /* HTMLTextView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLTextView.swift; sourceTree = "<group>"; };
 		9755D1372F3668C2002908AA /* MetalMania-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "MetalMania-Regular.ttf"; sourceTree = "<group>"; };
 		B59973252E9FE8AE008362FA /* HTMLTransformer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLTransformer.swift; sourceTree = "<group>"; };
+		B5A1C0DE2F50000100000002 /* HTMLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTMLParser.swift; sourceTree = "<group>"; };
 		E10884272BD062E500C7E222 /* SwiftUI-Utils.podspec */ = {isa = PBXFileReference; lastKnownFileType = text; name = "SwiftUI-Utils.podspec"; path = "../../SwiftUI-Utils.podspec"; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.ruby; };
 		E1316F432AFE839000232575 /* Sample.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Sample.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		E1316F462AFE839000232575 /* SampleApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SampleApp.swift; sourceTree = "<group>"; };
@@ -91,7 +92,6 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				9755D1362F35527E002908AA /* DTCoreText in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -109,6 +109,7 @@
 		6A2B15192D8C6B2A0084537A /* HTMLText */ = {
 			isa = PBXGroup;
 			children = (
+				B5A1C0DE2F50000100000002 /* HTMLParser.swift */,
 				B59973252E9FE8AE008362FA /* HTMLTransformer.swift */,
 				6A2B15162D8B68C00084537A /* HTMLText.swift */,
 				6A2B151A2D8C6B4A0084537A /* HTMLText+Environment.swift */,
@@ -323,9 +324,6 @@
 				Base,
 			);
 			mainGroup = E1316F3A2AFE839000232575;
-			packageReferences = (
-				9755D1342F35527E002908AA /* XCRemoteSwiftPackageReference "DTCoreText" */,
-			);
 			productRefGroup = E1316F442AFE839000232575 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -352,6 +350,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B5A1C0DE2F50000100000001 /* HTMLParser.swift in Sources */,
 				E1A52D3C2B027EDA008A2B9A /* ViewExtensions.swift in Sources */,
 				E1A52D392B026BEF008A2B9A /* PinTopView.swift in Sources */,
 				6A2B151F2D8C70840084537A /* HTMLTextView.swift in Sources */,
@@ -526,7 +525,8 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -558,7 +558,8 @@
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = UIInterfaceOrientationPortrait;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortrait";
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = UIInterfaceOrientationPortrait;
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/Frameworks",
@@ -596,25 +597,6 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
-
-/* Begin XCRemoteSwiftPackageReference section */
-		9755D1342F35527E002908AA /* XCRemoteSwiftPackageReference "DTCoreText" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/mirego/DTCoreText.git";
-			requirement = {
-				kind = exactVersion;
-				version = 1.6.29;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		9755D1352F35527E002908AA /* DTCoreText */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 9755D1342F35527E002908AA /* XCRemoteSwiftPackageReference "DTCoreText" */;
-			productName = DTCoreText;
-		};
-/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = E1316F3B2AFE839000232575 /* Project object */;
 }

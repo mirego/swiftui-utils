@@ -1,123 +1,111 @@
-import DTCoreText
+import CryptoKit
 import Foundation
-import SwiftUI
-import UIKit
+import os
 
-struct HTMLStyleSheet {
+struct HTMLStyleSheet: Hashable {
     var font: HTMLFont = .system
     var lineSpacing: CGFloat?
     var kerning: CGFloat = 0
-    var linkColor: UIColor = .link
-    
-    var lineHeight: CGFloat? {
-        guard let lineSpacing else { return nil }
-        return font.size + lineSpacing
+}
+
+struct HTMLRenderRequest: Hashable {
+    var html: String
+    var style: HTMLStyleSheet
+
+    var cacheKey: NSString {
+        var hasher = SHA256()
+        hasher.appendField("swiftui-utils.html.v2")
+        hasher.appendField(html)
+        hasher.appendField(style.font.name)
+        hasher.appendField(String(describing: Double(style.font.size)))
+        hasher.appendField(style.lineSpacing.map { String(describing: Double($0)) })
+        hasher.appendField(String(describing: Double(style.kerning)))
+        return hasher.finalize().map { String(format: "%02x", $0) }.joined() as NSString
     }
 }
 
 @MainActor
-class HTMLTransformer: ObservableObject {
-    @Published var html: NSAttributedString = NSAttributedString(string: "")
+final class HTMLTransformer: ObservableObject {
+    @Published private(set) var html = NSAttributedString(string: "")
 
-    var cacheConfiguration: HTMLCacheConfiguration = .default
+    private let logger = Logger(subsystem: "HTMLText", category: "Transformer")
+    private let parser = FoundationHTMLParser()
 
-    private var activeCache: NSCache<NSString, NSAttributedString>? {
-        cacheConfiguration.cache
-    }
+    private var cache: NSCache<NSString, NSAttributedString>?
+    private var currentRequest: HTMLRenderRequest?
+    private var pendingRequest: HTMLRenderRequest?
+    private var task: Task<Void, Never>?
+    private var isParsing = false
 
-    var style: HTMLStyleSheet = HTMLStyleSheet() {
-        didSet { update(html: rawHTML, using: style) }
-    }
-    var rawHTML: String = "" {
-        didSet { update(html: rawHTML, using: style) }
-    }
-    
-    private func update(html string: String, using style: HTMLStyleSheet) {
-        guard !string.isEmpty else {
+    func update(_ request: HTMLRenderRequest, cacheConfiguration: HTMLCacheConfiguration) {
+        cache = cacheConfiguration.cache
+        guard request != currentRequest else {
+            return
+        }
+
+        currentRequest = request
+        pendingRequest = nil
+
+        guard !request.html.isEmpty else {
             html = NSAttributedString(string: "")
             return
         }
 
-        let cacheKey = "\(string.hashValue)_\(style.font.name ?? "system")_\(style.font.size)_\(style.lineSpacing.map(String.init) ?? "normal")_\(style.kerning)_\(style.linkColor)" as NSString
-
-        if let cached = activeCache?.object(forKey: cacheKey) {
+        if let cached = cache?.object(forKey: request.cacheKey) {
             html = cached
             return
         }
 
-        if let result = DTCoreTextParser.parse(html: string, style: style) {
-            activeCache?.setObject(result, forKey: cacheKey)
-            html = result
-        } else {
-            html = NSAttributedString(string: "")
+        pendingRequest = request
+        scheduleParse()
+    }
+
+    private func scheduleParse() {
+        guard task == nil else {
+            return
+        }
+        
+        task = Task { @MainActor [weak self] in
+            self?.performScheduledParse()
+            self?.task = nil
+        }
+    }
+
+    private func performScheduledParse() {
+        guard !isParsing, let request = pendingRequest else { return }
+        pendingRequest = nil
+
+        isParsing = true
+        let result: NSAttributedString?
+        do {
+            result = try parser.parse(request)
+        } catch {
+            logger.warning("Failed to parse HTML: \(error.localizedDescription)")
+            result = nil
+        }
+        isParsing = false
+
+        if let result {
+            cache?.setObject(result, forKey: request.cacheKey)
+        }
+        if request == currentRequest {
+            html = result ?? NSAttributedString(string: "")
+        }
+        if pendingRequest != nil {
+            scheduleParse()
         }
     }
 }
 
-private enum DTCoreTextParser {
-
-    static func parse(html: String, style: HTMLStyleSheet) -> NSAttributedString? {
-        let styledHTML = """
-        <html>
-        <head>
-            <style>
-                body {
-                    font-family: \(style.font.name.map { "\($0), " } ?? "")'-apple-system, sans-serif';
-                    font-size: \(style.font.size);
-                    line-height: \(style.lineHeight.map { "\($0)pt" } ?? "normal");
-                    -webkit-text-size-adjust: none;
-                    margin: 0;
-                }
-            </style>
-        </head>
-        <body>
-            \(html)
-        </body>
-        </html>
-        """
-
-        guard let data = styledHTML.data(using: .utf8) else { return nil }
-
-        let options: [String: Any] = [
-            DTUseiOS6Attributes: true,
-            DTDefaultFontFamily: style.font.name ?? "-apple-system",
-            DTDefaultFontSize: style.font.size,
-            DTDefaultLinkColor: style.linkColor,
-            DTDefaultLinkDecoration: false
-        ]
-
-        guard let builder = DTHTMLAttributedStringBuilder(
-            html: data,
-            options: options,
-            documentAttributes: nil
-        ), let attributedString = builder.generatedAttributedString() else {
-            return nil
+private extension SHA256 {
+    mutating func appendField(_ value: String?) {
+        guard let value else {
+            update(data: Data([0]))
+            return
         }
-
-        let mutableString = NSMutableAttributedString(attributedString: attributedString)
-        let fullRange = NSRange(location: 0, length: mutableString.length)
-        // DTCoreText sets CTForegroundColorFromContext on link ranges, which tells the renderer to inherit
-        // color from context and suppresses DTDefaultLinkColor. Removing it allows link colors to render.
-        // See: https://github.com/Cocoanetics/DTCoreText/issues/792
-        mutableString.removeAttribute(NSAttributedString.Key("CTForegroundColorFromContext"), range: fullRange)
-        mutableString.addAttribute(.kern, value: style.kerning, range: fullRange)
-
-        return mutableString.trimmingTrailingCharacters(in: .newlines)
-    }
-}
-
-extension NSMutableAttributedString {
-
-    func trimmingTrailingCharacters(in characters: CharacterSet) -> NSMutableAttributedString {
-        guard !string.isEmpty else {
-            return self
-        }
-
-        let attributedString = NSMutableAttributedString(attributedString: self)
-        while let last = attributedString.string.unicodeScalars.last, characters.contains(last) {
-            attributedString.deleteCharacters(in: NSRange(location: attributedString.length - 1, length: 1))
-        }
-
-        return attributedString
+        let bytes = Data(value.utf8)
+        update(data: Data([1]))
+        update(data: withUnsafeBytes(of: UInt64(bytes.count).bigEndian) { Data($0) })
+        update(data: bytes)
     }
 }
